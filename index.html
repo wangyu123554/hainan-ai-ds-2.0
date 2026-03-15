@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="新蓝澜水上俱乐部 AI 智能管家 - 一站式水上项目咨询服务">
+    <title>新蓝澜水上俱乐部 AI 智能管家</title>
+    <style>
+        /* 基础样式重置与全局设置 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            height: 100%;
+            font-family: 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden; /* 防止页面整体滚动 */
+        }
+
+        /* 毛玻璃主容器 - 适配移动端和PC端 */
+        .glass-container {
+            width: 95%;
+            max-width: 480px;
+            height: 90vh;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border-radius: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 80px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .chat-header {
+            padding: 22px 20px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.5);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        .chat-header h2 {
+            font-size: 20px;
+            color: #0369a1;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        .chat-header span {
+            font-size: 12px;
+            color: #0ea5e9;
+            font-weight: 500;
+        }
+
+        /* 对话展示区域 */
+        #chat-window {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            scroll-behavior: smooth;
+        }
+
+        /* 消息气泡通用样式 */
+        .msg {
+            max-width: 85%;
+            padding: 14px 20px;
+            border-radius: 20px; /* 统一基础圆角大小 */
+            font-size: 15px;
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+
+        /* 用户消息气泡 */
+        .user-msg {
+            align-self: flex-end;
+            background: #0ea5e9;
+            color: white;
+            border-bottom-right-radius: 6px; /* 右下角略平，保持原有设计 */
+            box-shadow: 0 4px 15px rgba(14, 165, 233, 0.25);
+        }
+
+        /* AI消息气泡 - 修复圆角，避免方正 */
+        .ai-msg {
+            align-self: flex-start;
+            background: white;
+            color: #334155;
+            border-bottom-left-radius: 6px; /* 左下角略平，和用户消息对称 */
+            border-top-left-radius: 20px;   /* 明确左上圆角 */
+            border-top-right-radius: 20px;  /* 明确右上圆角 */
+            border-bottom-right-radius: 20px; /* 明确右下圆角 */
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        }
+
+        /* 加载中样式 - 同步AI消息圆角风格 */
+        .loading-msg {
+            align-self: flex-start;
+            background: white;
+            color: #334155;
+            border-radius: 20px; /* 统一圆角 */
+            border-bottom-left-radius: 6px; /* 和AI消息保持一致的边角效果 */
+            padding: 14px 20px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        }
+        .loading-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #0ea5e9;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .loading-dot:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* 底部输入区域 */
+        .input-area {
+            padding: 18px 20px;
+            display: flex;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.6);
+            border-top: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        #user-input {
+            flex: 1;
+            border: 1px solid rgba(0, 0, 0, 0.09);
+            padding: 15px 20px;
+            border-radius: 20px;
+            background: white;
+            color: #1e293b;
+            outline: none;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        #user-input:focus {
+            border-color: #0ea5e9;
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+        }
+        #user-input::placeholder {
+            color: #94a3b8;
+        }
+
+        #send-btn {
+            background: #0ea5e9;
+            border: none;
+            padding: 0 26px;
+            color: white;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        #send-btn:hover {
+            background: #0369a1;
+            transform: translateY(-1px);
+        }
+        #send-btn:active {
+            transform: translateY(0);
+        }
+        #send-btn:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 自定义滚动条 */
+        #chat-window::-webkit-scrollbar {
+            width: 6px;
+        }
+        #chat-window::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.02);
+            border-radius: 10px;
+        }
+        #chat-window::-webkit-scrollbar-thumb {
+            background: rgba(14, 165, 233, 0.2);
+            border-radius: 10px;
+        }
+        #chat-window::-webkit-scrollbar-thumb:hover {
+            background: rgba(14, 165, 233, 0.3);
+        }
+
+        /* 提示消息样式 */
+        .tip-msg {
+            align-self: center;
+            font-size: 12px;
+            color: #94a3b8;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 12px;
+            margin: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="glass-container">
+        <div class="chat-header">
+            <h2>🌊 新蓝澜水上俱乐部 AI 演示版</h2>
+            <span>专业水上项目咨询 · 贴心服务每一刻</span>
+        </div>
+
+        <div id="chat-window">
+            <div class="msg ai-msg">您好！我是新蓝澜智能小助手😜<br>欢迎来到海南万宁，请问您想了解哪些水上项目？比如冲浪、潜水、水上摩托等。</div>
+        </div>
+
+        <div class="input-area">
+            <input 
+                type="text" 
+                id="user-input" 
+                placeholder="输入您的问题，按回车或点击发送..." 
+                autocomplete="off"
+            >
+            <button id="send-btn" onclick="sendMessage()">发送</button>
+        </div>
+    </div>
+
+    <script>
+        // 配置信息（★ 必须替换为你自己的Dify应用API Key ★）
+        const API_KEY = 'app-VoXEBZnh2j4rFVjMqNCcvr38';
+        const API_URL = 'https://api.dify.ai/v1/chat-messages';
+        
+        // 核心修复1：固定用户ID（同一浏览器会话中保持不变）
+        const FIXED_USER_ID = `visitor_${Math.random().toString(36).substr(2, 9)}`;
+        // 多轮对话ID，用于保持会话上下文
+        let conversationId = "";
+        // 防止重复发送
+        let isSending = false;
+
+        // 初始化：绑定回车发送事件
+        document.getElementById('user-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault(); // 防止回车导致页面滚动
+                sendMessage();
+            }
+        });
+
+        /**
+         * 发送消息核心函数
+         */
+        async function sendMessage() {
+            const inputEl = document.getElementById('user-input');
+            const sendBtn = document.getElementById('send-btn');
+            const query = inputEl.value.trim();
+
+            // 空输入校验
+            if (!query) {
+                appendMessage("请输入您想咨询的问题哦～", 'tip-msg');
+                inputEl.focus();
+                return;
+            }
+
+            // 防止重复发送
+            if (isSending) return;
+            isSending = true;
+            sendBtn.disabled = true;
+
+            // 添加用户消息到聊天窗口
+            appendMessage(query, 'user-msg');
+            inputEl.value = '';
+
+            // 添加加载状态
+            const loadingId = appendLoading();
+
+            try {
+                // 发送请求到Dify API
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_KEY}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        inputs: {},
+                        query: query,
+                        response_mode: "blocking",
+                        user: FIXED_USER_ID, // 核心修复2：使用固定用户ID
+                        conversation_id: conversationId // 多轮对话ID
+                    })
+                });
+
+                // 移除加载状态
+                removeLoading(loadingId);
+
+                // 处理HTTP响应错误
+                if (!response.ok) {
+                    throw new Error(`请求失败：${response.status} ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                console.log('Dify返回数据：', data); // 调试用，可查看会话ID
+
+                // 验证返回数据
+                if (data.answer) {
+                    appendMessage(data.answer, 'ai-msg');
+                    // 核心修复3：只在返回有效会话ID时更新，避免空值覆盖
+                    if (data.conversation_id && data.conversation_id !== "") {
+                        conversationId = data.conversation_id;
+                    }
+                } else {
+                    appendMessage("抱歉，我暂时没理解您的问题，请换个方式问问～", 'ai-msg');
+                }
+
+            } catch (error) {
+                // 移除加载状态
+                removeLoading(loadingId);
+                // 网络/API错误提示
+                appendMessage(`😥 连接出错了：${error.message}，请稍后再试`, 'ai-msg');
+                console.error('请求错误：', error);
+            } finally {
+                // 恢复发送状态
+                isSending = false;
+                sendBtn.disabled = false;
+                // 聚焦输入框
+                inputEl.focus();
+            }
+        }
+
+        /**
+         * 添加消息到聊天窗口
+         * @param {string} text 消息内容
+         * @param {string} className 消息样式类名
+         */
+        function appendMessage(text, className) {
+            const chatWindow = document.getElementById('chat-window');
+            const msgEl = document.createElement('div');
+            msgEl.className = className;
+            // 处理换行符
+            msgEl.innerHTML = text.replace(/\n/g, '<br>');
+            chatWindow.appendChild(msgEl);
+            // 自动滚动到底部
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            return msgEl;
+        }
+
+        /**
+         * 添加加载中状态
+         * @returns {string} 加载元素ID
+         */
+        function appendLoading() {
+            const chatWindow = document.getElementById('chat-window');
+            const loadingId = `loading_${Date.now()}`;
+            const loadingEl = document.createElement('div');
+            loadingEl.id = loadingId;
+            loadingEl.className = 'loading-msg';
+            loadingEl.innerHTML = `
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+                <span>小助手正在思考...</span>
+            `;
+            chatWindow.appendChild(loadingEl);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            return loadingId;
+        }
+
+        /**
+         * 移除加载中状态
+         * @param {string} loadingId 加载元素ID
+         */
+        function removeLoading(loadingId) {
+            const loadingEl = document.getElementById(loadingId);
+            if (loadingEl) loadingEl.remove();
+        }
+    </script>
+</body>
+</html>
